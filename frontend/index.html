@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YISUS.G.I - Galactic Information</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- 1. ASOSIY OYNA (Home Screen) -->
+    <div id="home-screen" class="home-container">
+        <div class="brand-section">
+            <h1 class="main-title">YISUS.G.I</h1>
+            <p class="subtitle" data-i18n="subtitle">Upload your night sky photo to identify stars</p>
+        </div>
+
+        <div class="main-buttons">
+            <button class="action-card primary" onclick="openScanScreen()">
+                <div class="icon-box">📷</div>
+                <div class="card-text">
+                    <h2 data-i18n="btnScanTitle">Sky Scan</h2>
+                    <p data-i18n="btnScanDesc">Find stars in your photo using Astrometry AI</p>
+                </div>
+                <div class="arrow">→</div>
+            </button>
+
+            <!-- MANA SHU TUGMA IKKINCHI EKRANNI OCHADI -->
+            <button class="action-card secondary" onclick="openInfoScreen()">
+                <div class="icon-box">🪐</div>
+                <div class="card-text">
+                    <h2 data-i18n="btnInfoTitle">Galactic Information</h2>
+                    <p data-i18n="btnInfoDesc">Encyclopedic data about space objects</p>
+                </div>
+                <div class="arrow">→</div>
+            </button>
+        </div>
+
+        <div class="bottom-section">
+            <div class="language-flags">
+                <!-- Tillarni o'zgartirish tugmalari -->
+                <div class="flag" onclick="changeLanguage('uz')">🇺🇿</div>
+                <div class="flag" onclick="changeLanguage('ru')">🇷🇺</div>
+                <div class="flag" onclick="changeLanguage('en')">🇬🇧</div>
+            </div>
+            <div class="footer" data-i18n="footerText">Created by Yisus</div>
+            <div class="version">Version 1.0.0</div>
+        </div>
+    </div>
+
+    <!-- 2. MA'LUMOTLAR OYNASI (Info Screen) - Boshida yashirin turadi -->
+    <div id="info-screen" class="home-container" style="display: none; max-width: 900px; text-align: left; align-items: flex-start; padding: 20px;">
+        
+        <button onclick="closeInfoScreen()" style="background: rgba(20,20,30,0.8); border: 1px solid #ff5500; color: white; padding: 10px 20px; border-radius: 10px; cursor: pointer; margin-bottom: 20px;" data-i18n="backHome">
+            ← Back (Home)
+        </button>
+        
+        <h2 style="font-size: 2rem; color: #ffcf99; margin-bottom: 20px; text-shadow: 0 0 15px rgba(255, 102, 0, 0.5);" data-i18n="btnInfoTitle">🪐 Galactic Information</h2>
+
+        <!-- Kategoriyalar -->
+        <div style="display: flex; gap: 15px; margin-bottom: 30px; flex-wrap: wrap;">
+            <div class="action-card secondary" onclick="fetchData('stars')" style="padding: 10px 20px; width: auto;">
+                <span style="font-size: 1.5rem; margin-right: 10px;">⭐</span> <span data-i18n="starsCategory">Stars</span>
+            </div>
+            <div class="action-card secondary" onclick="fetchData('galaxies')" style="padding: 10px 20px; width: auto;">
+                <span style="font-size: 1.5rem; margin-right: 10px;">🌀</span> <span data-i18n="galaxiesCategory">Galaxies</span>
+            </div>
+            <div class="action-card secondary" onclick="fetchData('planets')" style="padding: 10px 20px; width: auto;">
+                <span style="font-size: 1.5rem; margin-right: 10px;">🪐</span> <span data-i18n="planetsCategory">Planets</span>
+            </div>
+        </div>
+
+        <!-- API dan keladigan kartalar shu yerga tushadi -->
+        <div id="content" style="display: flex; gap: 20px; flex-wrap: wrap; width: 100%;">
+            <p style="color: #b3b3b3;" data-i18n="selectCategory">Select one of the categories above...</p>
+        </div>
+    </div>
+
+    <!-- 3. SKY SCAN OYNASI (Scan Screen) - Boshida yashirin turadi -->
+    <div id="scan-screen" class="home-container" style="display: none; max-width: 900px; text-align: left; align-items: flex-start; padding: 20px;">
+        
+        <button onclick="closeScanScreen()" class="action-card secondary" style="padding: 10px 20px; width: auto; margin-bottom: 20px;" data-i18n="backHome">
+            ← Back (Home)
+        </button>
+        
+        <div class="main-header" style="width: 100%;">
+            <h1 style="color: #ffcf99; letter-spacing: 2px; font-size: 2rem; text-shadow: 0 0 15px rgba(255, 102, 0, 0.5);" data-i18n="btnScanTitle">📷 SKY SCAN</h1>
+            <p style="color: #b3b3b3; margin: 10px 0 30px 0;" data-i18n="subtitle">Upload your night sky photo to identify stars</p>
+        </div>
+
+        <!-- Rasm yuklash va Natijalar paneli (Glass effect) -->
+        <div class="scan-panel glass-panel" style="width: 100%; display: flex; flex-direction: column; gap: 30px; padding: 30px;">
+            
+            <!-- Rasm yuklash hududi -->
+            <div class="upload-section" style="border: 2px dashed rgba(255, 102, 0, 0.4); border-radius: 20px; padding: 40px; text-align: center; cursor: pointer; transition: 0.3s;" onmouseover="this.style.borderColor='#ff6600'" onmouseout="this.style.borderColor='rgba(255, 102, 0, 0.4)'">
+                <span style="font-size: 4rem; color: #ff6600;">☁️️</span>
+                <h3 style="color: white; margin: 15px 0 5px 0;" data-i18n="dragDrop">Drag & drop your image here</h3>
+                <p style="color: #888; margin-bottom: 20px;" data-i18n="or">or</p>
+                
+                <!-- YASHIRIN FAYL TANLAGICH -->
+                <input type="file" id="imageInput" accept="image/jpeg, image/png, image/heic" style="display: none;" onchange="uploadImage(this)">
+                
+                <!-- TUGMA -->
+                <button class="action-card primary" style="width: auto; padding: 12px 30px; margin: 0 auto;" onclick="document.getElementById('imageInput').click()" data-i18n="chooseImage">Choose Image</button>
+                
+                <p style="color: #666; font-size: 0.8rem; margin-top: 15px;">JPG, PNG, HEIC up to 20MB</p>
+            </div>
+
+            <!-- Tahlil natijalari (Hozircha placeholder) -->
+            <div id="analysis-results" style="display: none;">
+                <h3 style="color: #ffcf99; margin-bottom: 20px;">📊 AI SCAN RESULT</h3>
+                <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+                    <div class="action-card" style="width: 200px; padding: 15px;">Sirius 98.82%</div>
+                    <div class="action-card" style="width: 200px; padding: 15px;">Vega 98.11%</div>
+                    <div class="action-card" style="width: 200px; padding: 15px;">Jupiter 97.45%</div>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
