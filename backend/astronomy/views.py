@@ -80,48 +80,64 @@ def get_scan_result(request, subid):
     }
     
     try:
-        # 1. SubID bo'yicha tahlil holatini tekshiramiz
         sub_url = f"https://nova.astrometry.net/api/submissions/{subid}"
         sub_res = requests.get(sub_url, headers=headers)
-        
-        try:
-            sub_data = sub_res.json()
-        except ValueError:
-            return Response({"status": "error", "message": f"Sub API xatosi: {sub_res.text}"}, status=500)
+        sub_data = sub_res.json()
             
         jobs = sub_data.get('jobs', [])
         
-        # ASOSIY TUZATISH: Agar rasm hali navbatda bo'lsa va Job ID berilmagan bo'lsa
         if not jobs or jobs[0] is None:
             return Response({"status": "processing", "message": "Rasm navbatga qo'yildi... Kutib turing."})
         
         job_id = jobs[0] 
         
-        # 2. Vazifa to'liq tugaganini tekshiramiz
         job_url = f"https://nova.astrometry.net/api/jobs/{job_id}"
         job_res = requests.get(job_url, headers=headers)
-        
-        try:
-            job_data = job_res.json()
-        except ValueError:
-            return Response({"status": "error", "message": f"Job API xatosi: {job_res.text}"}, status=500)
+        job_data = job_res.json()
         
         if job_data.get('status') != 'success':
             return Response({"status": "processing", "message": "Yulduzlar geometriyasi aniqlanmoqda..."})
         
-        # 3. Muvaffaqiyatli bo'lsa, obyektlarning koordinatalarini (annotations) olamiz
         ann_url = f"https://nova.astrometry.net/api/jobs/{job_id}/annotations/"
         ann_res = requests.get(ann_url, headers=headers)
+        ann_data = ann_res.json()
         
-        try:
-            ann_data = ann_res.json()
-        except ValueError:
-            return Response({"status": "error", "message": f"Ann API xatosi: {ann_res.text}"}, status=500)
+        annotations = ann_data.get('annotations', [])
+        enriched_annotations = []
+        
+        for ann in annotations:
+            names = ann.get('names', [])
+            obj_name = names[0] if names else None
+            
+            wiki_image = None
+            wiki_description = None
+            
+            if obj_name:
+                # Wikipedia API orqali qidirish (ismdagi ortiqcha belgilarni tozalab yuboramiz)
+                clean_name = obj_name.split('/')[0].strip()
+                wiki_url = f"https://en.wikipedia.org/api/rest_v1/page/summary/{clean_name}"
+                
+                try:
+                    wiki_res = requests.get(wiki_url, timeout=3, headers={'User-Agent': 'SkyScanApp/1.0'})
+                    if wiki_res.status_code == 200:
+                        wiki_json = wiki_res.json()
+                        wiki_description = wiki_json.get('extract')
+                        
+                        # Agar rasmi bo'lsa olamiz
+                        if 'thumbnail' in wiki_json:
+                            wiki_image = wiki_json['thumbnail'].get('source')
+                except Exception:
+                    pass 
+            
+            ann['wiki_image'] = wiki_image
+            ann['wiki_description'] = wiki_description
+            enriched_annotations.append(ann)
         
         return Response({
             "status": "success", 
-            "annotations": ann_data.get('annotations', [])
+            "annotations": enriched_annotations
         })
         
     except Exception as e:
         return Response({"status": "error", "message": str(e)}, status=500)
+        

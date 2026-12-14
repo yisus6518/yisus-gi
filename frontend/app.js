@@ -125,13 +125,13 @@ const dbTranslations = {
         ru: { name: "Сомбреро", desc: "Прекрасная галактика в форме шляпы с толстым пылевым кольцом." },
         en: { name: "Sombrero", desc: "A beautiful hat-shaped galaxy with a thick dust ring." }
     },
-    
+
     // SAYYORALAR (Barcha nom variantlari)
     "Jupiter": {
         ru: { name: "Юпитер", desc: "Юпитер - самая большая планета в Солнечной системе." },
         en: { name: "Jupiter", desc: "Jupiter - the largest planet in the Solar System." }
     },
-    "Yupiter": { // O'zbekcha nomi bilan yozilgan variant
+    "Yupiter": {
         ru: { name: "Юпитер", desc: "Юпитер - самая большая планета в Солнечной системе. Ее красное пятно — это гигантский шторм." },
         en: { name: "Jupiter", desc: "Jupiter - the largest planet in the Solar System. Its red spot is actually a giant storm." }
     },
@@ -155,15 +155,15 @@ const dbTranslations = {
         ru: { name: "Венера", desc: "Венера - самая горячая планета в Солнечной системе." },
         en: { name: "Venus", desc: "Venus - the hottest planet in the Solar System." }
     },
-    "Venera": { // O'zbekcha nomi bilan yozilgan variant
+    "Venera": {
         ru: { name: "Венера", desc: "Венера - самая горячая планета. Идут дожди из серной кислоты." },
         en: { name: "Venus", desc: "Venus - the hottest planet. It rains sulfuric acid." }
     },
-    "Uranus": { // Rasmingizda ko'ringan yozuv
+    "Uranus": {
         ru: { name: "Уран", desc: "Уран - ледяной гигант." },
         en: { name: "Uranus", desc: "Uranus - an ice giant." }
     },
-    "Neptune": { // Rasmingizda ko'ringan yozuv
+    "Neptune": {
         ru: { name: "Нептун", desc: "Нептун - восьмая планета от Солнца." },
         en: { name: "Neptune", desc: "Neptune - the eighth planet from the Sun." }
     }
@@ -171,11 +171,11 @@ const dbTranslations = {
 
 // --- TILNI O'ZGARTIRISH FUNKSIYASI ---
 function changeLanguage(lang) {
-    currentLang = lang; 
+    currentLang = lang;
     document.querySelectorAll('[data-i18n]').forEach(el => {
-        const key = el.getAttribute('data-i18n'); 
+        const key = el.getAttribute('data-i18n');
         if (translations[lang] && translations[lang][key]) {
-            el.innerText = translations[lang][key]; 
+            el.innerText = translations[lang][key];
         }
     });
 }
@@ -202,30 +202,30 @@ function closeInfoScreen() {
 }
 
 // --- RASM YUKLASH VA JO'NATISH ---
-let uploadedImageURL = ""; 
+let uploadedImageURL = "";
 
 async function uploadImage(input) {
     if (!input.files || input.files.length === 0) return;
-    const t = translations[currentLang]; 
-    
+    const t = translations[currentLang];
+
     const file = input.files[0];
-    uploadedImageURL = URL.createObjectURL(file); 
-    
+    uploadedImageURL = URL.createObjectURL(file);
+
     const formData = new FormData();
-    formData.append('image', file); 
-    
+    formData.append('image', file);
+
     document.querySelector('.upload-section').style.display = 'none';
     const resultsDiv = document.getElementById('analysis-results');
     resultsDiv.style.display = 'block';
     resultsDiv.innerHTML = `<h3 style="color: #ffcf99; margin-bottom: 20px;">${t.sending}</h3>`;
-    
+
     try {
         const response = await fetch(`${API_BASE}/skyscan/analyze/`, {
             method: 'POST',
             body: formData
         });
         const data = await response.json();
-        
+
         if (response.ok) {
             resultsDiv.innerHTML = `
                 <h3 style="color: #4cd137; margin-bottom: 20px;">${t.accepted}</h3>
@@ -251,12 +251,12 @@ async function checkScanResult(subid) {
             const response = await fetch(`${API_BASE}/skyscan/result/${subid}/`);
             const data = await response.json();
             const statusText = document.getElementById('poll-status');
-            
+
             if (data.status === 'processing') {
-                if(statusText) statusText.innerText = data.message + " ⏳";
+                if (statusText) statusText.innerText = t.searching;
             } else if (data.status === 'success') {
-                clearInterval(pollInterval); 
-                drawAnnotations(data.annotations); 
+                clearInterval(pollInterval);
+                drawAnnotations(data.annotations);
             } else {
                 clearInterval(pollInterval);
                 showError(data.message || t.errProcess);
@@ -265,14 +265,14 @@ async function checkScanResult(subid) {
             clearInterval(pollInterval);
             showError(t.errCheck);
         }
-    }, 5000); 
+    }, 5000);
 }
 
-// --- EKRANGA CHIZISH ---
+// --- EKRANGA CHIZISH VA WIKIPEDIA MA'LUMOTLARINI CHIQARISH ---
 function drawAnnotations(annotations) {
     const t = translations[currentLang];
     const resultsDiv = document.getElementById('analysis-results');
-    
+
     let htmlContent = `
         <h3 style="color: #4cd137; margin-bottom: 20px;">${t.successResult}</h3>
         <div id="image-container" style="position: relative; display: inline-block; max-width: 100%;">
@@ -280,19 +280,27 @@ function drawAnnotations(annotations) {
         </div>
         <br/>
         <button onclick="resetScan()" class="action-card secondary" style="margin-top: 25px; padding: 10px 20px; display: inline-block;">${t.newImage}</button>
+
+        <div id="detected-objects-section" style="margin-top: 30px; width: 100%; max-width: 800px; text-align: left;">
+            <h4 style="color: #ffcf99; margin-bottom: 15px; font-size: 1.2rem; border-bottom: 1px solid rgba(255,255,255,0.2); padding-bottom: 8px;">Detected Objects in this Sky:</h4>
+            <div id="detected-cards-container" style="display: flex; flex-direction: column; gap: 15px;"></div>
+        </div>
     `;
     resultsDiv.innerHTML = htmlContent;
     const imgContainer = document.getElementById('image-container');
+    const cardsContainer = document.getElementById('detected-cards-container');
 
     if (!annotations || annotations.length === 0) {
         resultsDiv.insertAdjacentHTML('beforeend', `<p style="color:#ff6b6b; margin-top:15px;">${t.notFound}</p>`);
+        document.getElementById('detected-objects-section').style.display = 'none';
         return;
     }
 
     annotations.forEach(obj => {
         if (!obj.names || obj.names.length === 0) return;
+
         const marker = document.createElement('div');
-        marker.className = 'astro-marker'; 
+        marker.className = 'astro-marker';
         marker.style.left = `${obj.pixelx}px`;
         marker.style.top = `${obj.pixely}px`;
         const size = obj.radius > 0 ? obj.radius * 2 : 30;
@@ -300,6 +308,43 @@ function drawAnnotations(annotations) {
         marker.style.height = `${size}px`;
         marker.innerHTML = `<span class="marker-label">${obj.names[0]}</span>`;
         imgContainer.appendChild(marker);
+
+        const primaryName = obj.names[0];
+
+        let objName = primaryName;
+        let objDesc = obj.wiki_description;
+        let objImage = obj.wiki_image;
+
+        // Agar Wikipediadan ma'lumot topilmasa, rasm chiqarilmaydi va toza shablon matn chiqadi
+        if (!objDesc) {
+            if (currentLang === 'ru') {
+                objDesc = "Объект ночного неба, обнаруженный искусственным интеллектом Astrometry.";
+            } else if (currentLang === 'en') {
+                objDesc = "Celestial object detected by Astrometry AI.";
+            } else {
+                objDesc = "Astrometry AI orqali aniqlangan osmon obyekti.";
+            }
+        }
+
+        const card = document.createElement('div');
+        card.className = 'action-card';
+        card.style.display = 'flex';
+        card.style.flexDirection = 'row';
+        card.style.alignItems = 'center';
+        card.style.gap = '20px';
+        card.style.padding = '15px';
+
+        // SHART: Faqat Wikipedia'dan rasm topilgan bo'lsagina <img> elementi qo'shiladi va yuklanmasa yashiriladi
+        let imageHtml = objImage ? `<img src="${objImage}" onerror="this.style.display='none'" style="width: 100px; height: 80px; object-fit: cover; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.5);" />` : '';
+
+        card.innerHTML = `
+            ${imageHtml}
+            <div style="flex: 1;">
+                <h5 style="color: #ffcf99; font-size: 1.1rem; margin-bottom: 5px;">${objName}</h5>
+                <p style="color: #b3b3b3; font-size: 0.85rem; line-height: 1.4;">${objDesc}</p>
+            </div>
+        `;
+        cardsContainer.appendChild(card);
     });
 }
 
@@ -325,16 +370,16 @@ async function fetchData(endpoint) {
     const t = translations[currentLang];
     const contentDiv = document.getElementById('content');
     contentDiv.innerHTML = `<p style='color:white;'>${t.loading}</p>`;
-    
+
     try {
         const response = await fetch(`${API_BASE}/${endpoint}/`);
         const data = await response.json();
-        
+
         if (data.length === 0) {
             contentDiv.innerHTML = `<p style='color:white;'>${t.noData}</p>`;
             return;
         }
-        
+
         contentDiv.innerHTML = data.map(item => {
             // Tarjimani tekshirish
             const itemName = (currentLang !== 'uz' && dbTranslations[item.name]) ? dbTranslations[item.name][currentLang].name : item.name;
@@ -342,7 +387,7 @@ async function fetchData(endpoint) {
 
             return `
             <div class="action-card">
-                ${item.image_url ? `<img src="${item.image_url}" style="width: 100%; height: 160px; object-fit: cover; border-radius: 8px; margin-bottom: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.5);">` : ''}
+                ${item.image_url ? `<img src="${item.image_url}" onerror="this.style.display='none'" style="width: 100%; height: 160px; object-fit: cover; border-radius: 8px; margin-bottom: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.5);">` : ''}
                 <h3 style="color: #ffcf99; margin-bottom: 10px; font-size: 1.3rem;">${itemName}</h3>
                 <p style="color: #b3b3b3; font-size: 0.9rem; line-height: 1.5;">${itemDesc}</p>
             </div>

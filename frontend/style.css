@@ -255,3 +255,9 @@ body {
 .astro-marker:hover .marker-label {
     opacity: 1; 
 }
+
+/* --- Topilgan obyektlar bloki uchun qo'shimcha stillar --- */
+#detected-cards-container .action-card:hover {
+    transform: none;
+    border-color: rgba(255, 85, 0, 0.5);
+}
